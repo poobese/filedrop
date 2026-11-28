@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ที่ฝากรูป — เก็บรูป ได้ลิงก์</title>
+<meta name="theme-color" content="#0e0d0b" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗂️</text></svg>" />
+<style>
+  :root{--bg:#0e0d0b;--card:#17151200;--line:#2a2620;--gold:#f0c04a;--text:#f6efe3;--muted:#a99c8a;--ok:#4ec98a;--bad:#ff6b6b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{background:radial-gradient(120% 70% at 50% 0%,#221c13 0%,#0e0d0b 45%) no-repeat,#0e0d0b;
+       color:var(--text);font-family:"Noto Sans Thai","Sarabun",Tahoma,Arial,sans-serif;
+       padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 28px)}
+  .wrap{max-width:640px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 2px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .card{background:#16130f;border:1px solid var(--line);border-radius:16px;padding:16px}
+  label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+  input[type=email],input[type=password]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);
+      background:#0f0d0a;color:var(--text);font-size:16px;font-family:inherit;margin-bottom:12px}
+  button{font-family:inherit;cursor:pointer}
+  .btn{width:100%;padding:15px;border:0;border-radius:14px;font-size:16px;font-weight:800;color:#241804;
+       background:linear-gradient(180deg,#f9d367,#e7ab26)}
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.55}
+  .ghost{background:none;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px 14px;font-size:13px}
+  .row{display:flex;gap:8px;align-items:center}
+  .msg{font-size:13px;min-height:18px;margin:10px 0 0}
+  .msg.err{color:var(--bad)} .msg.ok{color:var(--ok)}
+
+  /* upload area */
+  .drop{border:1.5px dashed #3a332a;border-radius:18px;padding:26px 16px;text-align:center;background:#131109}
+  .drop.hot{border-color:var(--gold);background:#1c1710}
+  .drop .big{font-size:30px;margin-bottom:6px}
+  .drop p{margin:0;font-size:14px;color:var(--muted)}
+  .bar{height:6px;border-radius:99px;background:#241f18;overflow:hidden;margin-top:12px;display:none}
+  .bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+  .usage{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin:14px 0 6px}
+
+  /* grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+  .item{background:#16130f;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .thumb{height:120px;background:#0f0d0a center/cover no-repeat;display:flex;align-items:center;justify-content:center;
+         color:#6b6151;font-size:28px}
+  .meta{padding:9px 10px}
+  .name{font-size:12px;color:var(--text);word-break:break-all;line-height:1.35;margin:0 0 3px}
+  .size{font-size:11px;color:var(--muted);margin:0 0 8px}
+  .acts{display:flex;gap:6px}
+  .acts button{flex:1;padding:8px 0;border-radius:9px;border:1px solid var(--line);background:#100e0b;
+       color:var(--text);font-size:12px}
+  .acts button.del{color:#ffb4b4}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:26px 0}
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);
+     background:#f0c04a;color:#241804;padding:11px 18px;border-radius:99px;font-size:13px;font-weight:700;
+     opacity:0;pointer-events:none;transition:opacity .18s;z-index:9}
+  .toast.show{opacity:1}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🗂️ ที่ฝากรูป</h1>
+  <p class="sub">อัปรูป → ได้ลิงก์ตรง เอาไปวางบนเว็บได้เลย</p>
+
+  <!-- ================= ล็อกอิน ================= -->
+  <section id="authView" class="card hide">
+    <label for="email">อีเมล</label>
+    <input id="email" type="email" autocomplete="username" placeholder="you@example.com" />
+    <label for="pass">รหัสผ่าน</label>
+    <input id="pass" type="password" autocomplete="current-password" placeholder="••••••••" />
+    <button class="btn" id="loginBtn">เข้าสู่ระบบ</button>
+    <p class="msg" id="authMsg"></p>
+  </section>
+
+  <!-- ================= หน้าอัปโหลด ================= -->
+  <section id="appView" class="hide">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <span style="font-size:12.5px;color:var(--muted)" id="whoami"></span>
+      <button class="ghost" id="logoutBtn">ออก</button>
+    </div>
+
+    <div class="drop" id="drop">
+      <div class="big">📤</div>
+      <p><b>แตะเพื่อเลือกรูป</b> หรือลากไฟล์มาวาง</p>
+      <p style="margin-top:4px;font-size:12px">jpg · png · webp · gif · pdf — ไม่เกิน 10 MB/ไฟล์</p>
+      <input type="file" id="file" accept="image/*,application/pdf" multiple class="hide" />
+      <div class="bar" id="bar"><i id="barFill"></i></div>
+    </div>
+
+    <div class="usage"><span id="usageLeft">—</span><span id="usageRight"></span></div>
+
+    <div class="grid" id="grid"></div>
+    <div class="empty hide" id="empty">ยังไม่มีไฟล์ — อัพรูปแรกได้เลย</div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+/* ================= ตั้งค่า ================= */
+const SUPABASE_URL = 'https://xaokelstdqgowfgqmrzd.supabase.co';
+const SUPABASE_ANON = 'sb_publishable_SCOtZysGOrneVX_H-7B2Iw_obAoYY6I';
+const BUCKET = 'img';
+const MAX_BYTES = 10 * 1024 * 1024;
+
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON, {
+  auth: { persistSession: true, autoRefreshToken: true }
+});
+const $ = (id) => document.getElementById(id);
+const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1700); };
+const fmt = (b) => b > 1048576 ? (b / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function publicUrl(path) {
+  return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`;
+}
+
+/* ================= ล็อกอิน ================= */
+$('loginBtn').addEventListener('click', async () => {
+  const email = $('email').value.trim(), password = $('pass').value;
+  const msg = $('authMsg'); msg.className = 'msg'; msg.textContent = '';
+  if (!email || !password) { msg.className = 'msg err'; msg.textContent = 'กรอกอีเมลและรหัสผ่าน'; return; }
+  $('loginBtn').disabled = true; $('loginBtn').textContent = 'กำลังเข้าสู่ระบบ…';
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  $('loginBtn').disabled = false; $('loginBtn').textContent = 'เข้าสู่ระบบ';
+  if (error) { msg.className = 'msg err'; msg.textContent = 'เข้าไม่ได้: ' + (error.message === 'Invalid login credentials' ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : error.message); return; }
+  boot();
+});
+
+$('logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+
+/* ================= แสดงผล ================= */
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { $('authView').classList.remove('hide'); $('appView').classList.add('hide'); return; }
+  $('authView').classList.add('hide'); $('appView').classList.remove('hide');
+  $('whoami').textContent = session.user.email || '';
+  await refresh();
+}
+
+async function listAll() {
+  const { data, error } = await sb.storage.from(BUCKET).list('', { limit: 200, sortBy: { column: 'created_at', order: 'desc' } });
+  if (error) { toast('อ่านรายการไม่สำเร็จ'); return []; }
+  // ต้องไล่โฟลเดอร์ย่อย (เดือน/ปี)
+  const out = [];
+  for (const e of data || []) {
+    if (e.id === null) {                                  // โฟลเดอร์
+      const { data: inner } = await sb.storage.from(BUCKET).list(e.name, { limit: 200, sortBy: { column: 'created_at', order: 'desc' } });
+      for (const f of inner || []) out.push({ ...f, path: `${e.name}/${f.name}` });
+    } else out.push({ ...e, path: e.name });
+  }
+  return out.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+}
+
+async function refresh() {
+  const files = await listAll();
+  const grid = $('grid'); grid.innerHTML = '';
+  $('empty').classList.toggle('hide', files.length > 0);
+  let total = 0;
+  for (const f of files) {
+    const size = f.metadata?.size || 0; total += size;
+    const mime = f.metadata?.mimetype || '';
+    const url = publicUrl(f.path);
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `
+      <div class="thumb" ${mime.startsWith('image/') ? `style="background-image:url('${url}')"` : ''}>${mime.startsWith('image/') ? '' : '📄'}</div>
+      <div class="meta">
+        <p class="name">${esc(f.name)}</p>
+        <p class="size">${fmt(size)}</p>
+        <div class="acts">
+          <button data-copy="${url}">คัดลอกลิงก์</button>
+          <button class="del" data-del="${f.path}">ลบ</button>
+        </div>
+      </div>`;
+    grid.appendChild(el);
+  }
+  $('usageLeft').textContent = `ไฟล์ ${files.length}`;
+  $('usageRight').textContent = `ใช้ไป ${fmt(total)}`;
+  grid.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); toast('คัดลอกลิงก์แล้ว'); }
+    catch { prompt('คัดลอกลิงก์นี้:', b.dataset.copy); }
+  }));
+  grid.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm('ลบไฟล์นี้ถาวร?')) return;
+    const { error } = await sb.storage.from(BUCKET).remove([b.dataset.del]);
+    if (error) { toast('ลบไม่สำเร็จ: ' + error.message); return; }
+    toast('ลบแล้ว'); refresh();
+  }));
+}
+
+/* ================= อัปโหลด ================= */
+$('drop').addEventListener('click', () => $('file').click());
+['dragenter', 'dragover'].forEach((e) => $('drop').addEventListener(e, (ev) => { ev.preventDefault(); $('drop').classList.add('hot'); }));
+['dragleave', 'drop'].forEach((e) => $('drop').addEventListener(e, (ev) => { ev.preventDefault(); $('drop').classList.remove('hot'); }));
+$('drop').addEventListener('drop', (ev) => upload(ev.dataTransfer.files));
+$('file').addEventListener('change', () => { upload($('file').files); $('file').value = ''; });
+
+function safeName(n) {
+  const dot = n.lastIndexOf('.');
+  const base = (dot > 0 ? n.slice(0, dot) : n).toLowerCase().replace(/[^a-z0-9ก-๙]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const ext = dot > 0 ? n.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, '') : 'bin';
+  const rnd = Math.random().toString(36).slice(2, 7);
+  return { base: base || 'file', ext, rnd };
+}
+
+async function upload(fileList) {
+  const files = [...(fileList || [])];
+  if (!files.length) return;
+  const bar = $('bar'), fill = $('barFill');
+  bar.style.display = 'block';
+  const now = new Date();
+  const folder = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+  let done = 0, ok = 0;
+
+  for (const f of files) {
+    if (f.size > MAX_BYTES) { toast(`${f.name} ใหญ่เกิน 10 MB`); done++; fill.style.width = (done / files.length * 100) + '%'; continue; }
+    const { base, ext, rnd } = safeName(f.name);
+    const path = `${folder}/${base}-${rnd}.${ext}`;
+    const { error } = await sb.storage.from(BUCKET).upload(path, f, {
+      cacheControl: '31536000', upsert: false, contentType: f.type || 'application/octet-stream'
+    });
+    if (error) toast('อัปไม่สำเร็จ: ' + error.message); else ok++;
+    done++; fill.style.width = (done / files.length * 100) + '%';
+  }
+  setTimeout(() => { bar.style.display = 'none'; fill.style.width = '0'; }, 600);
+  if (ok) toast(`อัปแล้ว ${ok} ไฟล์`);
+  refresh();
+}
+
+/* ================= เริ่ม ================= */
+boot();
+sb.auth.onAuthStateChange((_e, s) => { if (!s) { $('authView').classList.remove('hide'); $('appView').classList.add('hide'); } });
+</script>
+</body>
+</html>
